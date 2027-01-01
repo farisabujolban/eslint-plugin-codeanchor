@@ -1,6 +1,6 @@
 # eslint-plugin-codeanchor — Rule Reference
 
-Full reference for all 20 rules with option tables and examples.
+Full reference for all 25 rules with option tables and examples.
 
 ← [Back to README](../README.md)
 
@@ -286,6 +286,42 @@ app.listen(PORT);
 
 ---
 
+### `codeanchor/no-template-literal-in-sql`
+
+**Disallow template literals with expressions in SQL calls.**
+
+Putting values straight into a SQL string allows SQL injection. Checks the first argument of methods named `query`, `execute`, `raw`, `sql`, `exec`, `run`, `prepare`, `all` and `get`. It goes by the method name alone, so it can also flag calls that have nothing to do with SQL, such as ``client.get(`/users/${id}`)``.
+
+```js
+// ✗ Flagged
+db.query(`SELECT * FROM users WHERE id = ${id}`);
+
+// ✓ OK
+db.query('SELECT * FROM users WHERE id = $1', [id]);
+```
+
+No configurable options.
+
+---
+
+### `codeanchor/no-open-redirect`
+
+**Disallow passing request input directly to `redirect()`.**
+
+An attacker could use the redirect to send people to a malicious site (CWE-601). Flags values read from `query`, `body` or `params` on `req`, `request` or `reply`, including inside a template literal. It doesn't follow values through variables.
+
+```js
+// ✗ Flagged
+res.redirect(req.query.next);
+
+// ✓ OK
+res.redirect('/dashboard');
+```
+
+No configurable options.
+
+---
+
 ## Reliability
 
 ---
@@ -424,6 +460,42 @@ No configurable options.
 
 ---
 
+### `codeanchor/no-process-exit`
+
+**Disallow `process.exit()` outside CLI entry points.**
+
+Calling it in library or server code stops the whole Node.js process. Files named `cli` or `bin`, and files in a `bin/` folder, are allowed.
+
+```js
+// ✗ Flagged in src/server.js
+if (!config) process.exit(1);
+
+// ✓ OK
+if (!config) throw new Error('Missing config');
+```
+
+No configurable options.
+
+---
+
+### `codeanchor/no-array-sort-without-comparator`
+
+**Require a comparator in `.sort()`.**
+
+Without one, values are sorted as strings, so `[10, 9, 2]` becomes `[10, 2, 9]`. Flags any `.sort()` call with no arguments, including on arrays of strings.
+
+```js
+// ✗ Flagged
+scores.sort();
+
+// ✓ OK
+scores.sort((a, b) => a - b);
+```
+
+No configurable options.
+
+---
+
 ## TypeScript correctness
 
 ---
@@ -549,6 +621,31 @@ No configurable options.
 
 ---
 
-## Ecosystem note
+### `codeanchor/no-mixed-async-styles`
 
-> **TODO:** Research overlap with `typescript-eslint`, `eslint-plugin-security`, `eslint-plugin-unicorn`, and `eslint-plugin-n` to document which rules are complementary vs. overlapping. Findings will be added here.
+**Disallow mixing `await` with `.then()` or `.catch()` in the same async function.**
+
+Mixing the two makes it harder to see where errors go. Nested functions are checked separately.
+
+```js
+// ✗ Flagged
+async function load() {
+    const user = await getUser();
+    return getPosts(user.id).then((posts) => posts.slice(0, 10));
+}
+
+// ✓ OK
+async function load() {
+    const user = await getUser();
+    const posts = await getPosts(user.id);
+    return posts.slice(0, 10);
+}
+```
+
+No configurable options.
+
+---
+
+## Related tools
+
+Some rules have a more specialized alternative in ESLint or another plugin. See [companion tools](companion-tools.md).
